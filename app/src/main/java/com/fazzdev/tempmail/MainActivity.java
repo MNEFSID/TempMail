@@ -207,7 +207,8 @@ public class MainActivity extends Activity {
     private JSONObject api(String path, String method, JSONObject body, boolean auth) throws Exception {
         HttpURLConnection c=(HttpURLConnection)new URL(API+path).openConnection();
         c.setRequestMethod(method); c.setConnectTimeout(15000); c.setReadTimeout(20000);
-        c.setRequestProperty("Accept","application/json");
+        c.setRequestProperty("Accept","application/ld+json, application/json;q=0.9");
+        c.setRequestProperty("User-Agent","TempMail-Android/1.0");
         if (auth && !token.isEmpty()) c.setRequestProperty("Authorization","Bearer "+token);
         if (body!=null) {
             c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json");
@@ -241,14 +242,31 @@ public class MainActivity extends Activity {
         readerTitle.setText("Menyiapkan inbox"); readerMeta.setText("Mohon tunggu..."); readerBody.setText("");
         worker.execute(() -> {
             try {
-                JSONObject domains=api("/domains","GET",null,false);
-                JSONArray list=domains.optJSONArray("hydra:member");
-                if(list==null || list.length()==0) throw new Exception("Domain email tidak tersedia.");
+                JSONObject domains=api("/domains?page=1","GET",null,false);
+                JSONArray rawList=domains.optJSONArray("hydra:member");
+                if(rawList==null) rawList=domains.optJSONArray("member");
+                if(rawList==null) throw new Exception("Format daftar domain tidak dikenali. Respons: "+domains.toString().substring(0,Math.min(220,domains.toString().length())));
+
+                // Only use domains that Mail.tm currently marks as active and public.
+                ArrayList<String> availableDomains=new ArrayList<>();
+                for(int i=0;i<rawList.length();i++){
+                    JSONObject item=rawList.optJSONObject(i);
+                    if(item==null) continue;
+                    String domain=item.optString("domain","").trim();
+                    boolean active=item.optBoolean("isActive",true);
+                    boolean isPrivate=item.optBoolean("isPrivate",false);
+                    if(!domain.isEmpty() && active && !isPrivate && domain.contains(".") && !domain.contains(" ")) {
+                        availableDomains.add(domain);
+                    }
+                }
+                if(availableDomains.isEmpty()) {
+                    int total=domains.optInt("hydra:totalItems",rawList.length());
+                    throw new Exception("Mail.tm tidak menyediakan domain publik yang aktif saat ini (terdeteksi "+total+" domain). Coba lagi beberapa saat. Tidak memakai domain contoh agar akun tidak gagal dibuat.");
+                }
                 JSONObject created=null; String pass="", addr="";
                 Exception last=null;
-                for(int i=0;i<5 && created==null;i++){
-                    JSONObject d=list.getJSONObject((int)(Math.random()*list.length()));
-                    String domain=d.optString("domain");
+                for(int i=0;i<Math.min(5,availableDomains.size()*2) && created==null;i++){
+                    String domain=availableDomains.get((int)(Math.random()*availableDomains.size()));
                     addr="inbox"+UUID.randomUUID().toString().replace("-","").substring(0,12)+"@"+domain;
                     pass=UUID.randomUUID().toString()+"A9!";
                     JSONObject b=new JSONObject(); b.put("address",addr); b.put("password",pass);
