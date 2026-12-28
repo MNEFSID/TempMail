@@ -49,15 +49,21 @@ public class MainActivity extends Activity {
         buildUi();
     }
 
+    private int dp(float value) {
+        return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
+    }
     private GradientDrawable shape(int color, int radius, int stroke) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(color); d.setCornerRadius(radius);
-        if (stroke != 0) d.setStroke(1, stroke);
+        d.setColor(color); d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
         return d;
     }
     private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size);
-        t.setTextColor(color); if (bold) t.setTypeface(null, Typeface.BOLD);
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        t.setFontFeatureSettings("kern");
+        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setIncludeFontPadding(true);
         return t;
     }
     private LinearLayout column() {
@@ -67,66 +73,123 @@ public class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL);
         l.setGravity(Gravity.CENTER_VERTICAL); return l;
     }
-    private LinearLayout.LayoutParams lp(int w, int h) { return new LinearLayout.LayoutParams(w,h); }
-    private void pad(View v, int a) { v.setPadding(a,a,a,a); }
+    private LinearLayout.LayoutParams lp(int w, int h) {
+        return new LinearLayout.LayoutParams(w < 0 ? w : dp(w), h < 0 ? h : dp(h));
+    }
+    private void pad(View v, int a) { v.setPadding(dp(a),dp(a),dp(a),dp(a)); }
     private Button button(String label, int color) {
         Button b = new Button(this); b.setText(label); b.setTextColor(Color.WHITE);
-        b.setTextSize(13); b.setAllCaps(false); b.setBackground(shape(color, 28, 0));
+        b.setTextSize(14); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        b.setAllCaps(false); b.setLetterSpacing(0.01f);
+        b.setMinHeight(dp(50)); b.setPadding(dp(12),0,dp(12),0);
+        b.setBackground(shape(color, 16, 0));
+        if (android.os.Build.VERSION.SDK_INT >= 21) b.setElevation(dp(2));
         return b;
     }
     private void buildUi() {
-        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(bg);
-        LinearLayout page = column(); page.setPadding(18,18,18,28); scroll.addView(page);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true); scroll.setClipToPadding(false);
+        scroll.setBackgroundColor(bg);
+        LinearLayout page = column();
+        page.setPadding(dp(20), dp(18), dp(20), dp(30));
+        scroll.addView(page);
         setContentView(scroll);
 
-        LinearLayout brand = row(); page.addView(brand, lp(-1,-2));
-        TextView logo = text("✉",25,white,true); logo.setGravity(Gravity.CENTER);
-        logo.setBackground(shape(purple, 18, 0)); brand.addView(logo, lp(48,48));
-        TextView name = text("  TempMail",22,white,true); brand.addView(name);
-        TextView badge = text("PRIVATE INBOX",10,muted,true);
-        LinearLayout.LayoutParams bp = lp(-2,-2); bp.gravity=Gravity.CENTER_VERTICAL; bp.weight=1; badge.setGravity(Gravity.RIGHT);
-        brand.addView(badge,bp);
+        // Brand header
+        LinearLayout brand = row();
+        page.addView(brand, lp(-1,-2));
+        TextView logo = text("✉",23,white,true);
+        logo.setGravity(Gravity.CENTER);
+        logo.setBackground(shape(purple,16,0));
+        brand.addView(logo, lp(46,46));
+        LinearLayout brandText = column();
+        LinearLayout.LayoutParams btp = new LinearLayout.LayoutParams(0,-2,1);
+        btp.leftMargin=dp(12); brand.addView(brandText,btp);
+        brandText.addView(text("TempMail",20,white,true));
+        TextView subBrand=text("INBOX SEMENTARA",9,muted,true);
+        subBrand.setLetterSpacing(0.12f); brandText.addView(subBrand);
+        TextView badge=text("PRIVATE",10,green,true);
+        badge.setPadding(dp(10),dp(7),dp(10),dp(7));
+        badge.setBackground(shape(panel2,30,line));
+        brand.addView(badge);
 
-        TextView headline = text("Email sementara,\nlangsung siap pakai.",29,white,true);
-        headline.setPadding(0,30,0,5); page.addView(headline);
-        page.addView(text("Buat alamat sekali pakai dan terima pesan.",14,muted,false));
+        // Hero
+        TextView eyebrow=text("EMAIL PRAKTIS & CEPAT",10,purple,true);
+        eyebrow.setLetterSpacing(0.14f);
+        LinearLayout.LayoutParams ep=lp(-2,-2); ep.topMargin=dp(32); page.addView(eyebrow,ep);
+        TextView headline=text("Email sementara,\nlangsung siap pakai.",30,white,true);
+        headline.setLineSpacing(dp(2),1f);
+        LinearLayout.LayoutParams hp=lp(-1,-2); hp.topMargin=dp(8); page.addView(headline,hp);
+        TextView description=text("Buat alamat sekali pakai dan terima pesan tanpa memenuhi inbox utama.",14,muted,false);
+        description.setLineSpacing(dp(3),1f);
+        LinearLayout.LayoutParams descp=lp(-1,-2); descp.topMargin=dp(9); page.addView(description,descp);
 
-        LinearLayout card = column(); card.setPadding(16,16,16,16);
-        card.setBackground(shape(panel,24,line)); LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=22; page.addView(card,cp);
-        LinearLayout top = row(); card.addView(top);
-        top.addView(text("ALAMAT EMAIL KAMU",12,muted,true), new LinearLayout.LayoutParams(0,-2,1));
-        status = text("● Belum dibuat",12,green,true); top.addView(status);
-        address = text("Tekan Buat email untuk memulai",16,white,true);
-        address.setPadding(14,17,14,17); address.setBackground(shape(bg,14,line));
-        LinearLayout.LayoutParams ap=lp(-1,-2); ap.topMargin=14; card.addView(address,ap);
-        LinearLayout actions=row(); LinearLayout.LayoutParams acp=lp(-1,-2); acp.topMargin=12; card.addView(actions,acp);
-        copyButton=button("Salin",panel2); actions.addView(copyButton,new LinearLayout.LayoutParams(0,52,1));
-        createButton=button("✦  Buat email baru",purple); LinearLayout.LayoutParams c1=new LinearLayout.LayoutParams(0,52,1); c1.leftMargin=8; actions.addView(createButton,c1);
-        refreshButton=button("↻ Refresh inbox",panel2); refreshButton.setEnabled(false);
-        LinearLayout.LayoutParams rp=lp(-1,48); rp.topMargin=9; card.addView(refreshButton,rp);
-        TextView note=text("Inbox diperiksa otomatis setiap 10 detik. Jangan gunakan untuk data sensitif.",11,muted,false);
-        note.setPadding(2,12,2,0); card.addView(note);
+        // Address card
+        LinearLayout card=column();
+        card.setPadding(dp(16),dp(17),dp(16),dp(16));
+        card.setBackground(shape(panel,22,line));
+        if(android.os.Build.VERSION.SDK_INT>=21) card.setElevation(dp(3));
+        LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=dp(24); page.addView(card,cp);
+        LinearLayout top=row(); card.addView(top);
+        TextView label=text("ALAMAT EMAIL KAMU",11,muted,true);
+        label.setLetterSpacing(0.06f);
+        top.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        status=text("● Belum dibuat",11,green,true); top.addView(status);
 
-        LinearLayout inboxCard=column(); inboxCard.setBackground(shape(panel,22,line));
-        LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=18; page.addView(inboxCard,ip);
-        LinearLayout ih=row(); ih.setPadding(16,15,16,15); inboxCard.addView(ih);
-        inboxTitle=text("Pesan masuk · 0",15,white,true); ih.addView(inboxTitle);
+        address=text("Tekan tombol di bawah untuk membuat inbox",15,white,true);
+        address.setGravity(Gravity.CENTER_VERTICAL);
+        address.setPadding(dp(14),dp(16),dp(14),dp(16));
+        address.setMinHeight(dp(58));
+        address.setBackground(shape(bg,14,line));
+        LinearLayout.LayoutParams ap=lp(-1,-2); ap.topMargin=dp(13); card.addView(address,ap);
+
+        LinearLayout actions=row();
+        LinearLayout.LayoutParams acp=lp(-1,-2); acp.topMargin=dp(12); card.addView(actions,acp);
+        copyButton=button("Salin alamat",panel2);
+        actions.addView(copyButton,new LinearLayout.LayoutParams(0,dp(50),1));
+        createButton=button("＋  Buat email",purple);
+        LinearLayout.LayoutParams c1=new LinearLayout.LayoutParams(0,dp(50),1);
+        c1.leftMargin=dp(9); actions.addView(createButton,c1);
+
+        refreshButton=button("↻   Perbarui inbox",panel2);
+        refreshButton.setEnabled(false);
+        LinearLayout.LayoutParams rp=lp(-1,46); rp.topMargin=dp(9); card.addView(refreshButton,rp);
+        TextView note=text("Inbox diperiksa otomatis setiap 10 detik. Hindari menggunakan email sementara untuk data penting.",11,muted,false);
+        note.setLineSpacing(dp(2),1f);
+        note.setPadding(dp(2),dp(12),dp(2),0); card.addView(note);
+
+        // Inbox section
+        LinearLayout inboxCard=column();
+        inboxCard.setBackground(shape(panel,20,line));
+        LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=dp(18); page.addView(inboxCard,ip);
+        LinearLayout ih=row(); ih.setPadding(dp(16),dp(15),dp(16),dp(14)); inboxCard.addView(ih);
+        inboxTitle=text("Pesan masuk  ·  0",17,white,true); ih.addView(inboxTitle);
         inboxList=column(); inboxCard.addView(inboxList);
         emptyInbox();
 
-        LinearLayout readCard=column(); readCard.setPadding(17,18,17,18); readCard.setBackground(shape(panel,22,line));
-        LinearLayout.LayoutParams rcp=lp(-1,-2); rcp.topMargin=14; page.addView(readCard,rcp);
-        readerTitle=text("Pilih pesan untuk membaca",18,white,true); readCard.addView(readerTitle);
-        readerMeta=text("Isi email akan ditampilkan di sini.",12,muted,false); readerMeta.setPadding(0,8,0,0); readCard.addView(readerMeta);
-        readerBody=text("✉️",14,white,false); readerBody.setPadding(0,18,0,8); readCard.addView(readerBody);
+        // Message reader
+        LinearLayout readCard=column();
+        readCard.setPadding(dp(17),dp(17),dp(17),dp(18));
+        readCard.setBackground(shape(panel,20,line));
+        LinearLayout.LayoutParams rcp=lp(-1,-2); rcp.topMargin=dp(14); page.addView(readCard,rcp);
+        TextView readLabel=text("DETAIL PESAN",10,purple,true);
+        readLabel.setLetterSpacing(0.12f); readCard.addView(readLabel);
+        readerTitle=text("Pilih pesan untuk membaca",17,white,true);
+        LinearLayout.LayoutParams rtp=lp(-1,-2); rtp.topMargin=dp(9); readCard.addView(readerTitle,rtp);
+        readerMeta=text("Isi email akan ditampilkan di sini.",12,muted,false);
+        readerMeta.setLineSpacing(dp(2),1f);
+        readerMeta.setPadding(0,dp(7),0,0); readCard.addView(readerMeta);
+        readerBody=text("✉",14,white,false);
+        readerBody.setPadding(0,dp(18),0,dp(8)); readCard.addView(readerBody);
 
-        TextView footer=text("Didukung Mail.tm API · Temporary email",11,muted,false);
-        footer.setGravity(Gravity.CENTER); footer.setPadding(0,22,0,0); page.addView(footer);
+        TextView footer=text("DIDUKUNG MAIL.TM API  ·  TEMPORARY EMAIL",9,muted,true);
+        footer.setLetterSpacing(0.06f); footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0,dp(23),0,0); page.addView(footer);
 
         createButton.setOnClickListener(v -> createMailbox());
         refreshButton.setOnClickListener(v -> loadMessages(true));
         copyButton.setOnClickListener(v -> {
-            if (email.isEmpty()) return;
+            if (email.isEmpty()) { toast("Buat alamat email terlebih dahulu"); return; }
             ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("Temporary email",email));
             toast("Alamat email disalin");
@@ -134,8 +197,9 @@ public class MainActivity extends Activity {
     }
     private void emptyInbox() {
         inboxList.removeAllViews();
-        TextView e=text("📭\n\nInbox masih kosong\nEmail masuk akan muncul di sini.",13,muted,false);
-        e.setGravity(Gravity.CENTER); e.setPadding(12,30,12,30); inboxList.addView(e);
+        TextView e=text("✉\n\nInbox masih kosong\nEmail yang masuk akan muncul di sini.",13,muted,false);
+        e.setGravity(Gravity.CENTER); e.setLineSpacing(dp(3),1f);
+        e.setPadding(dp(12),dp(28),dp(12),dp(30)); inboxList.addView(e);
         inboxTitle.setText("Pesan masuk · 0");
     }
     private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_SHORT).show(); }
@@ -155,7 +219,20 @@ public class MainActivity extends Activity {
         if(is!=null){byte[] buf=new byte[4096];int n;while((n=is.read(buf))!=-1)out.write(buf,0,n);}
         String raw=out.toString("UTF-8"); c.disconnect();
         if(code<200||code>=300) throw new Exception("API "+code+": "+raw);
-        return raw.isEmpty()?new JSONObject():new JSONObject(raw);
+        if(raw.trim().isEmpty()) return new JSONObject();
+
+        // Mail.tm-compatible servers may return a bare JSON array for collection endpoints.
+        // Normalize it to the Hydra collection shape used by the rest of this app.
+        String payload = raw.trim();
+        if(payload.startsWith("[")) {
+            JSONObject wrapper = new JSONObject();
+            wrapper.put("hydra:member", new JSONArray(payload));
+            return wrapper;
+        }
+        if(!payload.startsWith("{")) {
+            throw new Exception("Respons server bukan JSON object/array: " + payload.substring(0, Math.min(160, payload.length())));
+        }
+        return new JSONObject(payload);
     }
     private void createMailbox() {
         if(loading)return; loading=true; createButton.setEnabled(false); createButton.setText("Menyiapkan...");
@@ -219,10 +296,11 @@ public class MainActivity extends Activity {
             JSONObject m=arr.optJSONObject(i); if(m==null)continue;
             String id=m.optString("id"), from=m.optJSONObject("from")==null?"Pengirim tidak diketahui":m.optJSONObject("from").optString("address");
             String subject=m.optString("subject","(Tanpa subjek)"), intro=m.optString("intro","");
-            LinearLayout item=new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setPadding(15,13,15,13);
-            item.setBackground(shape(id.equals(selectedId)?panel2:panel,0,id.equals(selectedId)?purple:line));
+            LinearLayout item=new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL);
+            item.setPadding(dp(15),dp(13),dp(15),dp(13));
+            item.setBackground(shape(id.equals(selectedId)?panel2:panel,12,id.equals(selectedId)?purple:line));
             TextView f=text(from,12,white,true); item.addView(f);
-            TextView s=text(subject,14,white,true); s.setPadding(0,4,0,2); item.addView(s);
+            TextView s=text(subject,14,white,true); s.setPadding(0,dp(4),0,dp(2)); item.addView(s);
             TextView p=text(intro,11,muted,false); item.addView(p);
             inboxList.addView(item,lp(-1,-2));
             item.setOnClickListener(v -> openMessage(id));
