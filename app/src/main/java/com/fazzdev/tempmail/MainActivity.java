@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
 
         TextView headline = text("Email sementara,\nlangsung siap pakai.",29,white,true);
         headline.setPadding(0,30,0,5); page.addView(headline);
-        page.addView(text("Buat alamat sekali pakai dan terima pesan.",14,muted));
+        page.addView(text("Buat alamat sekali pakai dan terima pesan.",14,muted,false));
 
         LinearLayout card = column(); card.setPadding(16,16,16,16);
         card.setBackground(shape(panel,24,line)); LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=22; page.addView(card,cp);
@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
         createButton=button("✦  Buat email baru",purple); LinearLayout.LayoutParams c1=new LinearLayout.LayoutParams(0,52,1); c1.leftMargin=8; actions.addView(createButton,c1);
         refreshButton=button("↻ Refresh inbox",panel2); refreshButton.setEnabled(false);
         LinearLayout.LayoutParams rp=lp(-1,48); rp.topMargin=9; card.addView(refreshButton,rp);
-        TextView note=text("Inbox diperiksa otomatis setiap 10 detik. Jangan gunakan untuk data sensitif.",11,muted);
+        TextView note=text("Inbox diperiksa otomatis setiap 10 detik. Jangan gunakan untuk data sensitif.",11,muted,false);
         note.setPadding(2,12,2,0); card.addView(note);
 
         LinearLayout inboxCard=column(); inboxCard.setBackground(shape(panel,22,line));
@@ -117,10 +117,10 @@ public class MainActivity extends Activity {
         LinearLayout readCard=column(); readCard.setPadding(17,18,17,18); readCard.setBackground(shape(panel,22,line));
         LinearLayout.LayoutParams rcp=lp(-1,-2); rcp.topMargin=14; page.addView(readCard,rcp);
         readerTitle=text("Pilih pesan untuk membaca",18,white,true); readCard.addView(readerTitle);
-        readerMeta=text("Isi email akan ditampilkan di sini.",12,muted); readerMeta.setPadding(0,8,0,0); readCard.addView(readerMeta);
+        readerMeta=text("Isi email akan ditampilkan di sini.",12,muted,false); readerMeta.setPadding(0,8,0,0); readCard.addView(readerMeta);
         readerBody=text("✉️",14,white,false); readerBody.setPadding(0,18,0,8); readCard.addView(readerBody);
 
-        TextView footer=text("Didukung Mail.tm API · Temporary email",11,muted);
+        TextView footer=text("Didukung Mail.tm API · Temporary email",11,muted,false);
         footer.setGravity(Gravity.CENTER); footer.setPadding(0,22,0,0); page.addView(footer);
 
         createButton.setOnClickListener(v -> createMailbox());
